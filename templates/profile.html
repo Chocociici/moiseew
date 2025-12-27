@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="padding: 20px; max-width: 900px; margin: 0 auto; height: 100%; display: flex; flex-direction: column;">
+    <h2 style="text-align: center; color: #333; margin-bottom: 20px;">Личный кабинет</h2>
+    
+    <div style="display: flex; gap: 30px; background: #e8f0ee; padding: 20px; border-radius: 15px; flex: 1;">
+        <!-- Левая часть: аватар -->
+        <div style="flex: 1;">
+            <div style="background: #cdd9d6; padding: 20px; border-radius: 15px; text-align: center; height: 100%;">
+                <div style="width: 120px; height: 120px; background: white; border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 50px; border: 3px solid #4a90e2;">
+                    👤
+                </div>
+                <h3 style="margin-bottom: 10px;" id="current-username">{{ username if username else 'Пользователь' }}</h3>
+                
+                <div style="margin-bottom: 20px;">
+                    <input type="text" id="new-username" placeholder="Новое имя" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 10px;">
+                    <button onclick="updateUsername()" style="width: 100%; padding: 8px; background: #4a90e2; color: white; border: none; border-radius: 8px; cursor: pointer;">
+                        Изменить имя
+                    </button>
+                </div>
+                
+                <div style="background: white; padding: 15px; border-radius: 10px; margin-top: 20px;">
+                    <div style="font-size: 20px; color: gold; font-weight: bold;">
+                        🪙 <span id="profile-coins">{{ coins if coins else 100 }}</span>
+                    </div>
+                    <div style="font-size: 12px; color: #666; margin-top: 5px;">Монеты (1 в минуту)</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Правая часть: информация и рыбки -->
+        <div style="flex: 2; display: flex; flex-direction: column; gap: 20px;">
+            <div style="background: #cdd9d6; padding: 20px; border-radius: 15px;">
+                <h3 style="margin-bottom: 15px;">О себе</h3>
+                <textarea id="about-text" style="width: 100%; height: 80px; padding: 10px; border-radius: 8px; border: 2px solid #ddd; font-size: 14px; margin-bottom: 10px;" placeholder="Расскажите о себе...">{{ about if about else '' }}</textarea>
+                <button onclick="updateAbout()" style="padding: 8px 16px; background: #4a90e2; color: white; border: none; border-radius: 8px; cursor: pointer;">
+                    Сохранить информацию
+                </button>
+            </div>
+            
+            <div style="background: #cdd9d6; padding: 20px; border-radius: 15px; flex: 1; overflow-y: auto;">
+                <h3 style="margin-bottom: 15px;">Мои рыбки</h3>
+                <div id="inventory-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px;">
+                    <!-- Рыбки будут здесь -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function loadMyFish() {
+        try {
+            const response = await fetch('/api/get_fish');
+            const fish = await response.json();
+            
+            const myFish = fish.filter(f => f.owner === '{{ username if username else "ОсобаяРыбка" }}');
+            const container = document.getElementById('inventory-grid');
+            
+            if (myFish.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">У вас пока нет рыбок</div>';
+                return;
+            }
+            
+            container.innerHTML = myFish.map(fish => `
+                <div style="background: white; padding: 12px; border-radius: 10px; text-align: center;">
+                    <div style="width: 60px; height: 40px; background-image: url('/static/fish1.png'); background-size: contain; background-repeat: no-repeat; background-position: center; margin: 0 auto 8px; filter: hue-rotate(${getHueFromColor(fish.color)})"></div>
+                    <div style="font-weight: bold; margin-bottom: 3px; font-size: 13px;">${fish.name}</div>
+                    <div style="font-size: 11px; color: #666; margin-bottom: 5px;">${fish.region}</div>
+                    <button onclick="deleteFish(${fish.id})" style="padding: 4px 8px; background: #ff4757; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px;">
+                        Удалить
+                    </button>
+                </div>
+            `).join('');
+        } catch (error) {
+            console.error('Ошибка:', error);
+        }
+    }
+    
+    function getHueFromColor(color) {
+        if (color.includes('#FFD700')) return '0deg';
+        if (color.includes('#FF6B6B')) return '0deg';
+        if (color.includes('#4ECDC4')) return '180deg';
+        if (color.includes('#FF9FF3')) return '300deg';
+        return '0deg';
+    }
+    
+    async function deleteFish(fishId) {
+        if (!confirm('Удалить эту рыбку?')) return;
+        
+        try {
+            const response = await fetch(`/api/delete_fish/${fishId}`, {method: 'DELETE'});
+            const result = await response.json();
+            
+            if (result.success) {
+                alert('Рыбка удалена!');
+                loadMyFish();
+            } else {
+                alert('Не удалось удалить');
+            }
+        } catch (error) {
+            alert('Ошибка удаления');
+        }
+    }
+    
+    async function updateAbout() {
+        const about = document.getElementById('about-text').value;
+        
+        try {
+            const response = await fetch('/api/update_profile', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({about: about})
+            });
+            
+            const result = await response.json();
+            if (result.success) {
+                alert('Сохранено!');
+            } else {
+                alert('Ошибка сохранения');
+            }
+        } catch (error) {
+            alert('Ошибка подключения');
+        }
+    }
+    
+    async function updateUsername() {
+        const newUsername = document.getElementById('new-username').value.trim();
+        
+        if (!newUsername) {
+            alert('Введите новое имя!');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/update_username', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username: newUsername})
+            });
+            
+            const result = await response.json();
+            if (result.success) {
+                document.getElementById('current-username').textContent = newUsername;
+                document.getElementById('new-username').value = '';
+                alert('Имя изменено!');
+                location.reload();
+            } else {
+                alert('Ошибка: ' + result.error);
+            }
+        } catch (error) {
+            alert('Ошибка подключения');
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', loadMyFish);
+</script>
+{% endblock %}

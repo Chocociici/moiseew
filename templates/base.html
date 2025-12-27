@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Аквариум</title>
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        
+        /* Фон региона */
+       
+    
+        
+        /* Основная рамка */
+        .main-frame {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            bottom: 20px;
+            z-index: 2;
+            background-image: url('/static/ramka.png');
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            pointer-events: none;
+        }
+        /* Фон региона с изображением - ОСТАВЬ ТОЛЬКО ЭТОТ БЛОК */
+.region-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    transition: background-image 0.5s;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-image: url('/static/Europe.png'); /* фон по умолчанию */
+}
+        /* Меню кнопок ПРАВАЯ ВЕРХНЯЯ ЧАСТЬ */
+        .top-right-menu {
+            position: absolute;
+            right: 40px;
+            top: 20px;
+            z-index: 3;
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        
+        .menu-button {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+        
+        .menu-button:hover {
+            transform: scale(1.1);
+            background: #f0f0f0;
+        }
+        
+        /* Кнопка пользователя */
+        .user-button {
+            position: absolute;
+            right: 40px;
+            top: 80px;
+            z-index: 3;
+            background: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            pointer-events: auto;
+        }
+        
+        .user-button:hover {
+            background: #f0f0f0;
+        }
+        
+        /* Монеты */
+        .coins-display {
+            position: absolute;
+            left: 40px;
+            top: 20px;
+            z-index: 3;
+            background: gold;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        /* Область контента (ВНУТРИ РАМКИ) */
+        .content-area {
+            position: absolute;
+            top: 100px;
+            left: 100px;
+            right: 100px;
+            bottom: 100px;
+            z-index: 2;
+            pointer-events: auto;
+            overflow: hidden;
+        }
+        
+        /* Сообщения */
+        .message-box {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3;
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        
+        .message-input {
+            width: 200px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            border: 2px solid #4a90e2;
+            font-size: 14px;
+            background: white;
+        }
+        
+        .send-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #4a90e2;
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Аквариум */
+        .aquarium {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        /* Рыбка */
+        .fish {
+            position: absolute;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        .fish-avatar {
+            width: 60px;
+            height: 40px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            filter: drop-shadow(1px 1px 2px rgba(0,0,0,0.3));
+        }
+        
+        .fish-name {
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            white-space: nowrap;
+            border: 1px solid;
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .special-fish .fish-name {
+            font-weight: 900;
+            color: #ff0000;
+            text-shadow: 0.5px 0.5px 1px rgba(0,0,0,0.5);
+            font-size: 12px;
+        }
+        
+        /* Пузырь сообщения */
+        .message-bubble {
+            position: absolute;
+            top: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            border: 1px solid #ddd;
+            max-width: 120px;
+            word-wrap: break-word;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 11;
+        }
+        
+        .message-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid white;
+        }
+        
+        /* Всплывающее окно */
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        
+        .popup-content {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            z-index: 1001;
+            min-width: 250px;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Фон региона -->
+   <div class="region-bg" id="region-bg"></div>
+    
+    <!-- Основная рамка -->
+    <div class="main-frame"></div>
+    
+    <!-- Монеты -->
+    <div class="coins-display">
+        🪙 <span id="coins">{{ coins if coins else 100 }}</span>
+    </div>
+    
+    <!-- Меню справа сверху -->
+    <div class="top-right-menu">
+        {% if username == 'ОсобаяРыбка' %}
+<button class="menu-button" onclick="location.href='/admin'">
+    <span>⚙️</span>
+</button>
+{% endif %}
+
+        <button class="menu-button" onclick="location.href='/'">
+            <span>⌂</span>
+        </button>
+        <button class="menu-button" onclick="location.href='/editor'">
+            <span>!</span>
+        </button>
+        <button class="menu-button" onclick="showHelp()">
+            <span>?</span>
+        </button>
+        <button class="menu-button" onclick="location.href='/profile'">
+            <span>☺</span>
+        </button>
+        <button class="menu-button" onclick="location.href='/logout'">
+        <span>🚪</span>
+    </button>
+    </div>
+    
+    <!-- Кнопка пользователя -->
+    <button class="user-button" onclick="location.href='/profile'">
+        {{ username if username else 'Вы' }}
+    </button>
+    
+    <!-- Область контента -->
+    <div class="content-area">
+        {% block content %}{% endblock %}
+    </div>
+    
+    <!-- Сообщения -->
+    <div class="message-box">
+        <input type="text" class="message-input" id="message-input" placeholder="Сообщение (12 симв.)" maxlength="12">
+        <button class="send-button" id="send-button" onclick="sendMessage()">📤</button>
+    </div>
+    
+    <script>
+        let messageTimer = null;
+        let canSendMessage = true;
+        
+        function showHelp() {
+            alert('Помощь:\n\n' +
+                  '⌂ - Главный экран\n' +
+                  '! - Создать рыбку\n' +
+                  '? - Помощь\n' +
+                  '☺ - Профиль\n\n' +
+                  'Клик по рыбке - профиль\n' +
+                  'Сообщения - раз в 30 секунд\n' +
+                  'Монеты - 1 в минуту');
+        }
+        
+        function updateCoinsDisplay(coins) {
+            document.getElementById('coins').textContent = coins;
+        }
+        
+        // Отправка сообщения с таймером
+        window.sendMessage = function() {
+            if (!window.selectedFishId) {
+                alert('Кликните по рыбке сначала!');
+                return;
+            }
+            
+            const message = document.getElementById('message-input').value.trim();
+            if (!message) {
+                alert('Введите сообщение!');
+                return;
+            }
+            
+            if (!canSendMessage) {
+                alert('Подождите 30 секунд!');
+                return;
+            }
+            
+            const btn = document.getElementById('send-button');
+            btn.disabled = true;
+            canSendMessage = false;
+            
+            // Запускаем таймер 30 секунд
+            let seconds = 30;
+            messageTimer = setInterval(() => {
+                seconds--;
+                document.getElementById('message-input').placeholder = `Ждите... ${seconds}с`;
+                if (seconds <= 0) {
+                    clearInterval(messageTimer);
+                    canSendMessage = true;
+                    document.getElementById('message-input').placeholder = 'Сообщение (12 симв.)';
+                    btn.disabled = false;
+                }
+            }, 1000);
+            
+            fetch('/api/send_message', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    fish_id: window.selectedFishId,
+                    message: message
+                })
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    document.getElementById('message-input').value = '';
+                    if (window.loadFish) window.loadFish();
+                } else {
+                    alert('Ошибка: ' + result.error);
+                    clearInterval(messageTimer);
+                    canSendMessage = true;
+                    btn.disabled = false;
+                }
+            })
+            .catch(error => {
+                alert('Ошибка отправки');
+                clearInterval(messageTimer);
+                canSendMessage = true;
+                btn.disabled = false;
+            });
+        };
+        
+        // Таймер монет - 1 раз в минуту
+        let coinTimer = null;
+        let coinSeconds = 60;
+        
+        function startCoinTimer() {
+            coinTimer = setInterval(() => {
+                coinSeconds--;
+                if (coinSeconds <= 0) {
+                    coinSeconds = 60;
+                    fetch('/api/add_coins', {method: 'POST'})
+                        .then(response => response.json())
+                        .then(result => {
+                            if (result.success) {
+                                updateCoinsDisplay(result.coins);
+                            }
+                        })
+                        .catch(error => console.error('Ошибка:', error));
+                }
+            }, 1000);
+        }
+        
+        // Запускаем таймер при загрузке
+        startCoinTimer();
+        
+        // Инициализация
+        window.selectedFishId = null;
+
+        function updateRegionBackground(region) {
+            const regionBg = document.getElementById('region-bg');
+            let bgImage = 'Europe.png'; // по умолчанию
+            
+            if (region === 'европа') bgImage = 'Europe.png';
+            else if (region === 'азия') bgImage = 'Asia.png';
+            else if (region === 'африка') bgImage = 'Africa.png';
+            else if (region === 'америка') bgImage = 'America.png';
+            
+            regionBg.style.backgroundImage = `url('/static/${bgImage}')`;
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            // Получаем текущий регион из API
+            fetch('/api/user_info')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.region) {
+                        updateRegionBackground(data.region);
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка загрузки региона:', error);
+                    // Устанавливаем фон по умолчанию
+                    updateRegionBackground('европа');
+                });
+        });
+        // Функция для получения фона региона из API
+async function loadRegionBackground() {
+    try {
+        const response = await fetch('/api/user_info');
+        const data = await response.json();
+        
+        if (data.region) {
+            updateRegionBackground(data.region);
+        }
+    } catch (error) {
+        console.error('Ошибка загрузки региона:', error);
+        updateRegionBackground('европа');
+    }
+}
+
+// Вызываем при загрузке страницы
+document.addEventListener('DOMContentLoaded', function() {
+    loadRegionBackground();
+    startCoinTimer();
+    // ... остальной код инициализации ...
+});
+    </script>
+</body>
+</html>

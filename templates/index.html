@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="aquarium" id="aquarium">
+    <!-- Рыбки будут здесь -->
+</div>
+
+<script>
+    window.selectedFishId = null;
+    let fishData = [];
+    let animationId = null;
+
+    // Загрузка рыбок
+    window.loadFish = async function() {
+        try {
+            const response = await fetch('/api/get_fish');
+            fishData = await response.json();
+            renderFish();
+            startFishAnimation();
+        } catch (error) {
+            console.error('Ошибка:', error);
+        }
+    };
+
+    // Отображение рыбок
+    function renderFish() {
+        const aquarium = document.getElementById('aquarium');
+        aquarium.innerHTML = '';
+        
+        fishData.forEach(fish => {
+            const fishElement = document.createElement('div');
+            fishElement.className = 'fish' + (fish.owner === 'ОсобаяРыбка' ? ' special-fish' : '');
+            fishElement.dataset.id = fish.id;
+            
+            // Начальная позиция (ограничена рамкой)
+            const x = (fish.x || 0.5) * 0.8 + 0.1; // 80% ширины рамки
+            const y = (fish.y || 0.5) * 0.8 + 0.1; // 80% высоты рамки
+            
+            fishElement.style.left = (x * 100) + '%';
+            fishElement.style.top = (y * 100) + '%';
+            
+            // Аватар рыбки
+            const avatar = document.createElement('div');
+            avatar.className = 'fish-avatar';
+            avatar.style.backgroundImage = `url('/static/fish1.png')`;
+            
+            // Цвет рыбки
+            const hue = getHueFromColor(fish.color);
+            avatar.style.filter = `hue-rotate(${hue}) brightness(1.1) drop-shadow(1px 1px 2px rgba(0,0,0,0.3))`;
+            
+            // Имя рыбки
+            const name = document.createElement('div');
+            name.className = 'fish-name';
+            name.textContent = fish.name;
+            name.style.borderColor = fish.color;
+            
+            fishElement.appendChild(avatar);
+            fishElement.appendChild(name);
+            
+            // Сообщение в пузыре
+            if (fish.message) {
+                const bubble = document.createElement('div');
+                bubble.className = 'message-bubble';
+                bubble.textContent = fish.message;
+                fishElement.appendChild(bubble);
+            }
+            
+            // Клик по рыбке
+            fishElement.addEventListener('click', (e) => {
+                e.stopPropagation();
+                window.selectedFishId = fish.id;
+                showFishProfile(fish);
+            });
+            
+            aquarium.appendChild(fishElement);
+            
+            // Сохраняем позицию
+            fish.x = x;
+            fish.y = y;
+        });
+    }
+
+    // Анимация рыбок (МЕДЛЕННАЯ)
+    function startFishAnimation() {
+        if (animationId) {
+            cancelAnimationFrame(animationId);
+        }
+        
+        const fishElements = document.querySelectorAll('.fish');
+        
+        fishElements.forEach((fishElement, index) => {
+            if (fishData[index]) {
+                animateFish(fishElement, index);
+            }
+        });
+    }
+
+    function animateFish(fishElement, fishIndex) {
+        let x = fishData[fishIndex].x || 0.5;
+        let y = fishData[fishIndex].y || 0.5;
+        let direction = Math.random() * Math.PI * 2;
+        let speed = 0.0002 + Math.random() * 0.0003; // ОЧЕНЬ МЕДЛЕННО
+        
+        function move() {
+            x += Math.cos(direction) * speed;
+            y += Math.sin(direction) * speed;
+            
+            // Отскок от границ РАМКИ (90% от области контента)
+            if (x < 0.05 || x > 0.95) {
+                direction = Math.PI - direction;
+                x = Math.max(0.05, Math.min(0.95, x));
+            }
+            if (y < 0.05 || y > 0.95) {
+                direction = -direction;
+                y = Math.max(0.05, Math.min(0.95, y));
+            }
+            
+            fishElement.style.left = (x * 100) + '%';
+            fishElement.style.top = (y * 100) + '%';
+            
+            // Обновляем данные
+            fishData[fishIndex].x = x;
+            fishData[fishIndex].y = y;
+            
+            // Поворачиваем рыбку
+            fishElement.style.transform = `rotate(${direction * (180 / Math.PI)}deg)`;
+            
+            animationId = requestAnimationFrame(move);
+        }
+        
+        move();
+        
+        // Медленно меняем направление
+        setInterval(() => {
+            direction += (Math.random() - 0.5) * 0.5; // Малый угол поворота
+        }, 3000 + Math.random() * 4000);
+    }
+
+    // Показ профиля рыбки
+    function showFishProfile(fish) {
+        const popup = document.createElement('div');
+        popup.className = 'popup-overlay';
+        popup.innerHTML = `
+            <div class="popup-content">
+                <div style="text-align: center;">
+                    <div style="width: 80px; height: 60px; background-image: url('/static/fish1.png'); background-size: contain; background-repeat: no-repeat; background-position: center; margin: 0 auto 15px; filter: hue-rotate(${getHueFromColor(fish.color)})"></div>
+                    <h3 style="margin-bottom: 5px;">${fish.name}</h3>
+                    <p style="color: #666; margin-bottom: 15px;">Владелец: ${fish.owner}</p>
+                </div>
+                <div style="background: #f8f9fa; padding: 10px; border-radius: 8px; margin-bottom: 15px;">
+                    <p><strong>Цвет:</strong> <span style="color:${fish.color}">${fish.color}</span></p>
+                    <p><strong>Регион:</strong> ${fish.region}</p>
+                    ${fish.message ? `<p><strong>Сообщение:</strong> "${fish.message}"</p>` : ''}
+                </div>
+                <button onclick="this.parentElement.parentElement.remove()" style="width: 100%; padding: 10px; background: #4a90e2; color: white; border: none; border-radius: 8px; cursor: pointer;">
+                    Закрыть
+                </button>
+            </div>
+        `;
+        
+        document.body.appendChild(popup);
+    }
+
+    function getHueFromColor(color) {
+        if (color.includes('#FFD700')) return '0deg';
+        if (color.includes('#FF6B6B')) return '0deg';
+        if (color.includes('#4ECDC4')) return '180deg';
+        if (color.includes('#FF9FF3')) return '300deg';
+        return '0deg';
+    }
+
+    // Запуск при загрузке
+    document.addEventListener('DOMContentLoaded', loadFish);
+</script>
+{% endblock %}
